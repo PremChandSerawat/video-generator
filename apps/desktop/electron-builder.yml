@@ -1,0 +1,21 @@
+appId: com.local.video.studio
+productName: Local Video Studio
+directories:
+  output: release/windows
+files:
+  - apps/desktop/dist/**
+  - package.json
+mac:
+  hardenedRuntime: true
+  gatekeeperAssess: false
+win:
+  artifactName: Local-Video-Studio-${version}-Setup.${ext}
+  target:
+    - nsis
+    - dir
+asar: true
+extraResources:
+  - from: services/backend
+    to: backend
+  - from: plugins/models
+    to: model-plugins

@@ -1,0 +1,27 @@
+{
+  "projectId": "project-df9ec17abc",
+  "projectTitle": "CampBeam Movie Lantern",
+  "sceneCount": 3,
+  "scenes": [
+    {
+      "id": "scene-c9f018d9b5",
+      "summary": "Scene 1: Establish Create 60-second product story for CampBeam with a clear visual hook.",
+      "title": "Scene 1"
+    },
+    {
+      "id": "scene-03fca62c23",
+      "summary": "Scene 2: Escalate Create 60-second product story for CampBeam through a decisive cinematic turn.",
+      "title": "Scene 2"
+    },
+    {
+      "id": "scene-57ec4b1abb",
+      "summary": "Scene 3: Resolve Create 60-second product story for CampBeam with a memorable final image.",
+      "title": "Scene 3"
+    }
+  ],
+  "sourceAssetIds": [
+    "asset-9870b62b3bdf",
+    "asset-ae751c56d159",
+    "asset-2eb030b8583f"
+  ]
+}

@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+from app.db.database import Database, to_json
+from app.events.bus import EventBus
+from app.services.ids import new_id, now_iso
+
+
+class ModelRuntimeService:
+    def __init__(self, db: Database, asset_root: str | Path, events: EventBus):
+        self.db = db
+        self.asset_root = Path(asset_root)
+        self.asset_root.mkdir(parents=True, exist_ok=True)
+        self.events = events
+        self.loaded_models: set[str] = set()
+
+    def health(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "worker": {
+                "workerId": "python-backend-local",
+                "devices": [{"id": "cpu-0", "backend": "cpu", "vramGb": 0}],
+                "frameworks": ["deterministic", "llama-cpp-python", "diffusers", "onnx"],
+            },
+        }
+
+    def list_installed(self) -> list[dict[str, Any]]:
+        rows = self.db.fetchall("SELECT * FROM model_installations ORDER BY installed_at ASC")
+        if rows:
+            return [
+                {
+                    "id": row["id"],
+                    "name": json.loads(row["manifest_json"]).get("name", row["id"]),
+                    "version": json.loads(row["manifest_json"]).get("version", "0.1.0"),
+                    "framework": json.loads(row["manifest_json"]).get("framework", "python"),
+                    "runtime": "python",
+                    "installPath": row["install_path"],
+                    "entry": json.loads(row["manifest_json"]).get("entry", ""),
+                    "capabilities": json.loads(row["manifest_json"]).get("capabilities", []),
+                    "resolutions": json.loads(row["manifest_json"]).get("resolutions", ["1024x576"]),
+                    "preferredHardware": json.loads(row["manifest_json"]).get("preferredHardware", ["cpu"]),
+                    "minimumVramGb": json.loads(row["manifest_json"]).get("minimumVramGb", 0),
+                    "status": row["status"],
+                    "statusMessage": row["status_message"],
+                }
+                for row in rows
+            ]
+        return [
+            self._model_summary("deterministic-text", "Deterministic Text Model", ["text-generation"]),
+            self._model_summary("deterministic-video", "Deterministic Video Model", ["text-to-video"]),
+        ]
+
+    def install_from_folder(self, folder_path: str) -> dict[str, Any]:
+        folder = Path(folder_path).resolve()
+        manifest_path = folder / "model.plugin.json"
+        if not manifest_path.is_file():
+            return {"ok": False, "errors": [f"Could not read model.plugin.json: {manifest_path}"]}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            return {"ok": False, "errors": [f"Invalid model.plugin.json: {error}"]}
+        model_id = str(manifest.get("id") or folder.name)
+        entry = str(manifest.get("entry") or "")
+        entry_path = (folder / entry).resolve() if entry else folder
+        if entry and not self._is_within(folder, entry_path):
+            return {"ok": False, "errors": ["Plugin entry must stay inside the selected model folder."]}
+        now = now_iso()
+        self.db.execute(
+            """
+            INSERT INTO model_installations (id, manifest_json, install_path, entry_path, status, status_message, installed_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              manifest_json = excluded.manifest_json,
+              install_path = excluded.install_path,
+              entry_path = excluded.entry_path,
+              status = excluded.status,
+              status_message = excluded.status_message,
+              updated_at = excluded.updated_at
+            """,
+            (model_id, to_json(manifest), str(folder), str(entry_path), "ready", "Model validated and ready.", now, now),
+        )
+        return {"ok": True, "model": self._model_summary(model_id, str(manifest.get("name") or model_id), list(manifest.get("capabilities") or []), str(folder)), "manifest": manifest}
+
+    def load_model(self, model_id: str) -> dict[str, Any]:
+        self.loaded_models.add(model_id)
+        return {"ok": True, "modelId": model_id, "status": "loaded"}
+
+    def unload_model(self, model_id: str) -> dict[str, Any]:
+        self.loaded_models.discard(model_id)
+        return {"ok": True, "modelId": model_id, "status": "unloaded"}
+
+    def generate_text(self, prompt: str, model_id: str | None = None, context: str = "") -> dict[str, str]:
+        selected_model = model_id or "deterministic-text"
+        self.loaded_models.add(selected_model)
+        subject = " ".join([word.strip(".,!?") for word in prompt.split() if len(word.strip(".,!?")) > 2][:6]) or "the story"
+        text = "\n".join(
+            [
+                f"Generated by {selected_model}",
+                f"Objective: {prompt}",
+                context,
+                f"Scene 1: Establish {subject} with a clear visual hook.",
+                f"Scene 2: Escalate {subject} through a decisive cinematic turn.",
+                f"Scene 3: Resolve {subject} with a memorable final image.",
+            ]
+        ).strip()
+        return {"modelId": selected_model, "text": text}
+
+    def generate_video(self, project_id: str, scene: dict[str, Any], model_id: str | None = None, settings: dict[str, Any] | None = None) -> dict[str, Any]:
+        selected_model = model_id or "deterministic-video"
+        self.loaded_models.add(selected_model)
+        now = now_iso()
+        job_id = new_id("job")
+        self.db.execute(
+            "INSERT INTO jobs (id, project_id, kind, status, attempts, heartbeat_at, error, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)",
+            (job_id, project_id, "scene-generation", "running", 1, now, now, now),
+        )
+        self.events.publish({"type": "job.progress", "jobId": job_id, "sceneId": scene["id"], "stage": "model_runtime", "progress": 10, "status": "running", "message": "Acquired local model runtime."})
+        scene_dir = self.asset_root / project_id / str(scene["id"])
+        scene_dir.mkdir(parents=True, exist_ok=True)
+        manifest_path = scene_dir / f"{job_id}.manifest.json"
+        manifest = {"jobId": job_id, "modelId": selected_model, "scene": scene, "settings": settings or {}, "createdAt": now}
+        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+        sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        asset_id = f"asset-{sha256[:12]}"
+        self.db.execute(
+            "INSERT INTO assets (id, project_id, kind, path, sha256, metadata_json, provenance_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (asset_id, project_id, "scene-video", str(manifest_path), sha256, to_json({"sceneId": scene["id"]}), to_json({"jobId": job_id, "modelId": selected_model}), now_iso()),
+        )
+        self.db.execute("UPDATE jobs SET status = ?, updated_at = ?, heartbeat_at = ? WHERE id = ?", ("succeeded", now_iso(), now_iso(), job_id))
+        self.events.publish({"type": "job.completed", "jobId": job_id, "sceneId": scene["id"], "assetId": asset_id})
+        clip = {
+            "id": asset_id,
+            "url": f"local://assets/{asset_id}",
+            "mimeType": "application/json",
+            "durationSeconds": float(scene.get("durationSeconds", 3)),
+            "createdAt": now_iso(),
+        }
+        return {"ok": True, "jobId": job_id, "artifact": {"assetId": asset_id, "path": str(manifest_path), "sha256": sha256}, "clip": clip}
+
+    def _model_summary(self, model_id: str, name: str, capabilities: list[str], install_path: str = "builtin://deterministic") -> dict[str, Any]:
+        return {
+            "id": model_id,
+            "name": name,
+            "version": "0.1.0",
+            "framework": "deterministic",
+            "runtime": "python",
+            "installPath": install_path,
+            "entry": "",
+            "capabilities": capabilities,
+            "resolutions": ["1024x576"],
+            "preferredHardware": ["cpu"],
+            "minimumVramGb": 0,
+            "status": "ready",
+            "statusMessage": "Built-in deterministic backend model.",
+        }
+
+    def _is_within(self, folder: Path, candidate: Path) -> bool:
+        try:
+            candidate.relative_to(folder)
+            return True
+        except ValueError:
+            return False

@@ -1,0 +1,2 @@
+export type ReleasePolicy = { signingRequired: boolean; notarizationRequiredOnMac: boolean; signedUpdatesRequired: boolean; pauseUpdatesDuringJobs: boolean; backupBeforeMigration: boolean; stagedRollout: boolean };
+export const productionReleasePolicy: ReleasePolicy = { signingRequired: true, notarizationRequiredOnMac: true, signedUpdatesRequired: true, pauseUpdatesDuringJobs: true, backupBeforeMigration: true, stagedRollout: true };

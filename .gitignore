@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.npm/
+
+# Environment and local config
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.cursor/debug-*.log
+
+# Build output and caches
+dist/
+build/
+out/
+release/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Electron packaging artifacts
+*.asar
+*.blockmap
+
+# Python generated files and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Local model downloads and heavyweight ML artifacts
+plugins/models/**/weights/
+plugins/models/**/.cache/
+plugins/models/**/*.safetensors
+plugins/models/**/*.ckpt
+plugins/models/**/*.pt
+plugins/models/**/*.pth
+plugins/models/**/*.onnx
+plugins/models/**/*.gguf
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Design exports and reference assets
+design/
+Design/
+.agents/**
+.claude/**
+.codex-run/**
+.playwright-mcp/**
+.video-generator/**
+plugins/**/**
+plugins/models/**/** */.json
+media/**/** */
+skills/**/**

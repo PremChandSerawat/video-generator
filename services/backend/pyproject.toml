@@ -1,0 +1,21 @@
+[project]
+name = "video-generator-backend"
+version = "0.1.0"
+description = "Production local backend for the Electron AI video generator"
+requires-python = ">=3.11"
+dependencies = [
+  "alembic>=1.13",
+  "fastapi>=0.115",
+  "langchain>=1.0,<2.0",
+  "langchain-core>=1.0,<2.0",
+  "langgraph>=1.0,<2.0",
+  "langgraph-checkpoint-sqlite>=3.0",
+  "langsmith>=0.3.0",
+  "llama-cpp-python>=0.3.0",
+  "pydantic>=2.8",
+  "sqlalchemy>=2.0",
+  "uvicorn>=0.30",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

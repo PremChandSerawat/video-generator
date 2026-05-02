@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="600" viewBox="0 0 1024 600">
+  <rect width="1024" height="600" fill="#0f172a"/>
+  <circle cx="860" cy="88" r="180" fill="#f59e0b" opacity="0.22"/>
+  <circle cx="150" cy="520" r="220" fill="#06b6d4" opacity="0.14"/>
+  <text x="60" y="58" fill="#f8fafc" font-family="Arial" font-size="34" font-weight="700">TrailGlow Picnic Projector Final Media</text>
+  <text x="60" y="92" fill="#cbd5e1" font-family="Arial" font-size="18">Storyboard media generated from 3 scenes. Source assets: asset-34912b10deed, asset-647748ef8c75, asset-95e30930fe82</text>
+  <g transform="translate(60 130)"><rect width="900" height="110" rx="18" fill="#1f2937" stroke="#38bdf8" stroke-opacity="0.35"/><text x="28" y="42" fill="#f8fafc" font-family="Arial" font-size="28" font-weight="700">Scene 1</text><text x="28" y="78" fill="#cbd5e1" font-family="Arial" font-size="18">Scene 1: Establish Create 60-second outdoor product story for with a clear visual hook.</text></g>
+<g transform="translate(60 280)"><rect width="900" height="110" rx="18" fill="#1f2937" stroke="#38bdf8" stroke-opacity="0.35"/><text x="28" y="42" fill="#f8fafc" font-family="Arial" font-size="28" font-weight="700">Scene 2</text><text x="28" y="78" fill="#cbd5e1" font-family="Arial" font-size="18">Scene 2: Escalate Create 60-second outdoor product story for through a decisive cinematic turn.</text></g>
+<g transform="translate(60 430)"><rect width="900" height="110" rx="18" fill="#1f2937" stroke="#38bdf8" stroke-opacity="0.35"/><text x="28" y="42" fill="#f8fafc" font-family="Arial" font-size="28" font-weight="700">Scene 3</text><text x="28" y="78" fill="#cbd5e1" font-family="Arial" font-size="18">Scene 3: Resolve Create 60-second outdoor product story for with a memorable final image.</text></g>
+</svg>

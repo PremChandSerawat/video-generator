@@ -1,0 +1,20 @@
+{
+  "id": "stable-video-diffusion-local",
+  "name": "Stable Video Diffusion",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "pluginApiVersion": "1.x",
+  "runtime": "python",
+  "framework": "diffusers",
+  "entry": "adapter.py",
+  "capabilities": ["image-to-video", "scene-video", "frame-interpolation"],
+  "permissions": ["read-model-files", "write-artifacts"],
+  "supportedMedia": { "maxDurationSeconds": 8, "frameRates": [24, 30], "resolutions": ["576x1024", "1024x576"] },
+  "hardware": { "preferred": ["cuda", "metal", "directml"], "minimumVramGb": 8 },
+  "lifecycle": ["install", "validate", "load", "warmup", "generate", "cancel", "unload", "health"],
+  "checksums": ["sha256:model-file"],
+  "license": "model-license-id",
+  "signed": true,
+  "inputs": { "prompt": "string", "negativePrompt": "string?", "characterRefs": "asset[]", "durationSeconds": "number" },
+  "outputs": { "clip": "video/mp4", "frames": "image/png[]", "metadata": "application/json" }
+}

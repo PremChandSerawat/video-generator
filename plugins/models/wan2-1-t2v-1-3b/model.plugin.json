@@ -1,0 +1,22 @@
+{
+  "id": "wan2-1-t2v-1-3b",
+  "name": "Wan2.1 T2V 1.3B Diffusers",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "pluginApiVersion": "1.x",
+  "runtime": "python",
+  "framework": "diffusers",
+  "entry": "adapter.py",
+  "capabilities": ["text-to-video", "scene-video"],
+  "permissions": ["read-model-files", "write-artifacts"],
+  "supportedMedia": { "maxDurationSeconds": 5, "frameRates": [16, 24], "resolutions": ["832x480", "480x832"] },
+  "hardware": { "preferred": ["cuda", "directml", "cpu"], "minimumVramGb": 8 },
+  "lifecycle": ["install", "validate", "load", "warmup", "generate", "cancel", "unload", "health"],
+  "checksums": ["sha256:download-required"],
+  "license": "Apache 2.0",
+  "signed": true,
+  "sourceUrl": "https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+  "localFiles": ["weights/model_index.json"],
+  "inputs": { "prompt": "string", "negativePrompt": "string?", "durationSeconds": "number" },
+  "outputs": { "clip": "video/mp4", "metadata": "application/json" }
+}

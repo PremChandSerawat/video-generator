@@ -1,0 +1,6 @@
+import type { DurableJob, JobKind } from '../../core/src/domain/job';
+const epoch = new Date(0).toISOString();
+export function createJob(id: string, kind: JobKind): DurableJob { return { id, kind, status: 'queued', attempts: 0, createdAt: epoch, updatedAt: epoch }; }
+export function markJobRunning(job: DurableJob, workerId: string, now: Date, leaseMs = 60_000): DurableJob { return { ...job, status: 'running', attempts: job.attempts + 1, leaseOwner: workerId, leaseExpiresAt: new Date(now.getTime() + leaseMs).toISOString(), heartbeatAt: now.toISOString(), updatedAt: now.toISOString() }; }
+export function heartbeatJob(job: DurableJob, now: Date, leaseMs = 60_000): DurableJob { if (job.status !== 'running') return job; return { ...job, heartbeatAt: now.toISOString(), leaseExpiresAt: new Date(now.getTime() + leaseMs).toISOString(), updatedAt: now.toISOString() }; }
+export function recoverStaleJobs(jobs: DurableJob[], now: Date, staleAfterMs: number): DurableJob[] { return jobs.map((job) => { if (job.status !== 'running' || !job.heartbeatAt) return job; const heartbeatAge = now.getTime() - new Date(job.heartbeatAt).getTime(); if (heartbeatAge <= staleAfterMs) return job; return { ...job, status: 'queued', leaseOwner: undefined, leaseExpiresAt: undefined, heartbeatAt: undefined, updatedAt: now.toISOString() }; }); }
